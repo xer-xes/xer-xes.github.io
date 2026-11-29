@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Server's DOM Is Not a Browser // Rahul Sharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="nav-logo"><a href="../index.html" style="color:inherit;">rahul<span>@sec</span>:~$</a></div>
+    <div class="nav-links">
+      <a href="../index.html">home</a>
+      <a href="../writeups.html">writeups</a>
+      <a href="../blog.html" class="active">blog</a>
+      <button id="theme-toggle" class="theme-toggle" type="button">☀</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a href="../index.html">~</a><span class="sep">/</span>
+      <a href="../blog.html">blog</a><span class="sep">/</span>
+      server-dom-not-a-browser
+    </div>
+    <h1 style="margin-top:16px;">Your Server's DOM Is Not a Browser: Two Server-Only DoS Bugs Behind One sanitize() Call</h1>
+    <p style="color:var(--text-dim);margin-top:8px;font-family:var(--font-mono);font-size:0.85rem;">2026-11-29 &nbsp;·&nbsp; dompurify &nbsp;·&nbsp; dos &nbsp;·&nbsp; vuln-research</p>
+  </div>
+
+  <div class="writeup-body">
+    <p>DOMPurify is one of the most-reviewed pieces of JavaScript on the web. It has no DOM of its own, though — it borrows whichever one it is handed. In a browser that is the real thing; on a server it is <a href="https://github.com/jsdom/jsdom" style="color:inherit;">jsdom</a> or <a href="https://github.com/capricorn86/happy-dom" style="color:inherit;">happy-dom</a>, run under Node for SSR, for sanitising stored user content, or in email and preview pipelines. This post is about two denial-of-service bugs I found and reported that live entirely in that gap: the <em>exact same</em> <code>DOMPurify.sanitize(html)</code> call, with default config, is harmless in Chrome and a server-killer on jsdom and happy-dom. Neither bug is in DOMPurify's sanitisation <em>logic</em>. Both are in what a DOM operation <em>costs</em> once you leave the browser.</p>
+
+    <h2>One payload, measured three ways</h2>
+    <p>The input is boring on purpose: a single text node wrapped in a deep chain of a disallowed element. Any unknown or disallowed tag works; the name is irrelevant.</p>
+    <pre>const n = 8000;
+const html = '&lt;xyz&gt;'.repeat(n) + 'x' + '&lt;/xyz&gt;'.repeat(n);   // ~86 KB, default config
+DOMPurify.sanitize(html);</pre>
+    <p>No hooks, no <code>ALLOWED_*</code> tweaks, no dangerous options — attacker-controlled markup only. Here is how long that one call takes to return, same DOMPurify 3.5.0, same input, three DOM backends:</p>
+    <pre>n (depth)   jsdom 31.0.1     happy-dom 21.0.4     Headless Chrome
+   1000        392 ms             73 ms               42 ms
+   2000       1113 ms            ~150 ms              ~75 ms
+   4000       4783 ms            ~300 ms              171 ms
+   8000      19066 ms         CRASH (stack)           446 ms
+  32000          —                 —                 3929 ms</pre>
+    <p>Chrome shrugs: 86&nbsp;KB sanitises in under half a second, and even a 384&nbsp;KB, 32&nbsp;000-deep tree finishes in ~4&nbsp;s. jsdom, on the same 86&nbsp;KB, blocks the Node event loop for <strong>nineteen seconds</strong>. happy-dom doesn't slow down — it <strong>crashes the process</strong>. Two completely different failure modes from one input, and neither reproduces in the environment DOMPurify is usually tested in.</p>
+
+    <h2>Bug one — jsdom: O(n²) in the depth of disallowed nodes</h2>
+    <p>Double the input, and jsdom's time goes up ~4×. That is the signature of quadratic behaviour, and it holds all the way up: 0.4&nbsp;s → 1.1&nbsp;s → 4.8&nbsp;s → 19&nbsp;s. Memory, meanwhile, stays flat at ~40&nbsp;MB — this is pure CPU, not a leak.</p>
+    <p>Before blaming anything, I ran the controls, because "deep input is slow" is not a finding on its own:</p>
+    <ul style="margin-left:20px;line-height:2;">
+      <li>Deeply nested <em>allowed</em> tags (<code>&lt;div&gt;</code>): linear. So depth alone isn't it.</li>
+      <li>Thousands of disallowed <em>siblings</em> (breadth, not depth): linear. So node count alone isn't it.</li>
+      <li>Same nested-disallowed input with <code>{ KEEP_CONTENT: false }</code>: linear. So the cost is in the content-keeping path.</li>
+    </ul>
+    <p>That isolates it precisely: the default <code>KEEP_CONTENT</code> behaviour on <em>nested disallowed</em> elements. When DOMPurify meets a disallowed tag whose content it must keep, it hoists the node's children up one level and removes the emptied node. Down a nested chain that is <code>n</code> hoist-and-remove operations as the tree walk descends — <code>O(n)</code> of them, which should be fine.</p>
+    <p>A <code>--prof</code> profile says where the time actually goes, and it isn't DOMPurify:</p>
+    <pre>23.8%  jsdom: shadowIncludingInclusiveDescendantsIterator
+10.8%  Builtin: GeneratorPrototypeNext          &larr; driving that iterator
+ 6.2%  Builtin: ResumeGeneratorTrampoline       &larr; driving that iterator
+ ...   jsdom _remove / _attach / queueMutationRecord</pre>
+    <p>Every time a node is moved or removed, jsdom walks the whole affected subtree to keep ranges, mutation records and node-document pointers correct. A microbenchmark confirms a single jsdom attach/detach of a <code>k</code>-node subtree is <code>~O(k)</code>. So DOMPurify's <code>O(n)</code> mutations, each over a subtree that is still <code>O(n)</code> deep, sum to <code>O(n²)</code>:</p>
+    <pre>&Sigma; O(n - i)  =  O(n²)</pre>
+    <p>The per-operation cost belongs to jsdom; DOMPurify's level-by-level hoisting is the amplifier that turns a linear algorithm into a quadratic wall. In a browser the same mutations are native and cheap, which is exactly why Chrome stays near-linear.</p>
+
+    <h2>Bug two — happy-dom: recursion with no floor</h2>
+    <p>happy-dom never gets quadratic, because it dies first. At a nesting depth around 1500 the call throws:</p>
+    <pre>RangeError: Maximum call stack size exceeded
+    at Text.cloneNode   (happy-dom/lib/nodes/node/Node.js:302)
+    at [cloneNode]       (happy-dom/lib/nodes/node/Node.js:372)
+    at [cloneNode]       (happy-dom/lib/nodes/element/Element.js:460)
+    ...repeats once per level of nesting...</pre>
+    <p>happy-dom's <code>cloneNode(deep)</code> is recursive — one stack frame per node of depth — and nothing bounds the recursion to the stack size. DOMPurify reaches it because it clones at the walk root, but DOMPurify is incidental here. The minimal reproduction has nothing to do with it:</p>
+    <pre>const { Window } = require('happy-dom');
+const w = new Window();
+const n = 1500;
+const html = '&lt;xyz&gt;'.repeat(n) + 'x' + '&lt;/xyz&gt;'.repeat(n);
+const doc = new w.DOMParser().parseFromString(`&lt;body&gt;${html}&lt;/body&gt;`, 'text/html');
+doc.body.firstChild.cloneNode(true);     // RangeError: Maximum call stack size exceeded</pre>
+    <p>Parsing the same 1500-deep string is fine; happy-dom handles depth 4000 without complaint. Only the clone overflows. And jsdom's <code>cloneNode</code> clones the identical tree without crashing — so this is specific to happy-dom's recursive implementation, which is why I reported it to happy-dom, not to DOMPurify. The honest severity note: it is an <em>uncaught</em> <code>RangeError</code>. A caller wrapping <code>sanitize()</code> in <code>try/catch</code> survives; one that doesn't loses the process. ~16&nbsp;KB of input is enough to find out which kind you are.</p>
+
+    <h2>The part that nearly tripped me up</h2>
+    <p>My first measurements were on an older jsdom (29.x), where the quadratic constant was enormous — <em>thirteen seconds</em> at <code>n=1000</code>, not 0.4. Had I written the report from those numbers, it would have been wrong the day jsdom 31 shipped. Re-running on the current release showed the same <code>O(n²)</code> shape with a ~30× smaller constant: still a real DoS at 86&nbsp;KB, but a very different-looking table. Pinning every version and re-measuring is not bureaucracy; it is the difference between a finding and a retraction.</p>
+    <p>The same discipline reassigned bug two. The crash <em>looks</em> like a DOMPurify bug — it surfaces inside <code>sanitize()</code>. Stripping DOMPurify out and reproducing the overflow in three lines of plain happy-dom is what put the report on the right doorstep. "Which library does the failing frame belong to" is a question you answer by deletion, not by where the stack trace happens to start.</p>
+
+    <h2>The lesson: a DOM is a backend, and backends have costs</h2>
+    <p>We talk about a sanitiser's <em>correctness</em> — does hostile markup survive the filter? — and almost never about its <em>cost</em>. But <code>sanitize()</code> is not a pure string function; it is a program that builds a tree, mutates it thousands of times, and serialises it back, using primitives whose price is set entirely by whoever implemented the DOM. Those prices are not portable:</p>
+    <ul style="margin-left:20px;line-height:2;">
+      <li><strong>The same operation is O(1) in one DOM and O(subtree) in another.</strong> jsdom's bookkeeping makes every mutation walk descendants; a browser does it in native code you never pay for in JS.</li>
+      <li><strong>"Recursive" is an implementation detail until input controls the depth.</strong> A recursive <code>cloneNode</code> is invisible in tests and a crash primitive in production, decided by one number an attacker picks.</li>
+      <li><strong>A library's safety record does not transfer across its runtimes.</strong> DOMPurify being bulletproof against XSS in the browser tells you nothing about its resource behaviour on jsdom. Different backend, different threat model.</li>
+    </ul>
+    <p>If you run a DOM on a server and feed it anything a user touched, treat nesting depth as an input to validate like any other. Cap it before you parse — a few hundred levels is already pathological HTML — so no downstream operation, cheap or quadratic or recursive, ever sees a tree deep enough to matter. DOMPurify can add that bound itself (the fix I suggested); you can also add it at your own edge, and you should, because the next expensive DOM primitive won't announce itself either.</p>
+    <p>Both issues were reported privately to their respective projects before writing this up. They are denial-of-service bugs, not sanitiser bypasses — no XSS slips through — and I've tried to keep the severity framed as exactly what it is. The broader point outlasts the specific versions: when you lift a browser library onto a server, you inherit a new DOM, and you inherit its bill.</p>
+
+    <div style="margin-top:48px;padding-top:24px;border-top:1px solid var(--border);">
+      <a href="../blog.html" class="btn btn-ghost">&larr; Back to Blog</a>
+    </div>
+  </div>
+</div>
+
+<br><br>
+<footer>
+  <div class="container">
+    © 2026 <span>Rahul Sharma</span> &nbsp;·&nbsp; Security Engineer &nbsp;·&nbsp; HackTheBox writeups &amp; defensive security notes
+  </div>
+</footer>
+
+</body>
+</html>
