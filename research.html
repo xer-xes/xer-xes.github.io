@@ -46,6 +46,29 @@
   <!-- Cards -->
   <div class="cards-grid" id="research-grid">
 
+    <div class="machine-card" data-class="heap">
+      <div class="card-header">
+        <div class="card-os-icon">&#129516;</div>
+        <div class="card-badges">
+          <span class="badge badge-heap">Heap Overflow</span>
+          <span class="badge badge-pwned">&#10003; Reproduced</span>
+        </div>
+      </div>
+      <div class="card-title">sudo &mdash; CVE-2021-3156 (Baron Samedit)</div>
+      <div class="card-desc">A single trailing backslash makes sudo&rsquo;s set_cmnd() un-escape loop step past the string&rsquo;s NUL terminator and write out-of-bounds on the heap. Reproduced under AddressSanitizer in a container with an interactive pointer-walk visualization, full patch diff, root cause, and fix confirmation on 1.9.5p2. Detection PoC.</div>
+      <div class="card-tags">
+        <span class="tag">CVE-2021-3156</span>
+        <span class="tag">heap overflow</span>
+        <span class="tag">AddressSanitizer</span>
+        <span class="tag">patch diff</span>
+        <span class="tag">sudo</span>
+      </div>
+      <div class="card-footer">
+        <span class="card-date">2026-12-01</span>
+        <a href="research/cve-2021-3156.html" class="card-link">Read analysis &rarr;</a>
+      </div>
+    </div>
+
     <!--
       Add one card per reproduction, following this shape. Keep data-class in sync
       with the filter above and the badge on the writeup page.
@@ -76,7 +99,7 @@
   </div>
 
   <div style="margin-top:48px;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;text-align:center;">
-    <p style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.9rem;margin-bottom:8px;">First reproductions landing soon.</p>
+    <p style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.9rem;margin-bottom:8px;">More reproductions in progress &mdash; next up the stack/UAF/OOB classes.</p>
     <p style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.82rem;">Each entry: pinned vulnerable &amp; patched builds, patch diff, root cause, PoC with sanitizer evidence, exploit primitive, and a mitigation matrix.</p>
   </div>
 
