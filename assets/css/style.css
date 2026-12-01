@@ -369,6 +369,15 @@ nav {
 .badge-windows{ background: rgba(77,171,247,0.1); color: var(--blue); }
 .badge-pwned  { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
 
+/* vuln-research bug-class badges */
+.badge-heap          { background: rgba(255,76,76,0.12);  color: var(--red); }
+.badge-stack         { background: rgba(255,169,77,0.12); color: var(--orange); }
+.badge-uaf           { background: rgba(204,93,232,0.12); color: var(--purple); }
+.badge-oob           { background: rgba(77,171,247,0.1);  color: var(--blue); }
+.badge-intoverflow   { background: rgba(255,212,59,0.12); color: #ffd43b; }
+.badge-typeconfusion { background: rgba(204,93,232,0.12); color: var(--purple); }
+.badge-fmtstring     { background: rgba(0,255,136,0.12);  color: var(--green); }
+
 .card-title {
   font-size: 1.1rem;
   font-weight: 600;
