@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<!--
+  VULN RESEARCH / CVE REPRODUCTION TEMPLATE
+  Copy to research/<cve-id>.html (e.g. cve-2021-3156.html) and fill each section.
+
+  Section order (memory-corruption reproduction):
+    1. Summary            - what, bug class, impact; detection PoC vs full exploit
+    2. Affected / Setup   - versions, pinned commits, container
+    3. Patch Analysis     - diff the fix, name the restored invariant
+    4. Reaching the Code  - entry point -> vulnerable function, preconditions
+    5. Root Cause         - the exact defect, in prose
+    6. Proof of Concept   - minimal trigger + ASan/crash evidence
+    7. Primitive          - what the bug gives you (OOB r/w, UAF, controlled size)
+    8. Mitigations        - matrix of which hardening stops it, and why
+    9. Fix Confirmation   - patched build no longer triggers
+   10. References         - advisory, commit, CWE
+
+  Bug-class badge (mirror on the card in research.html via data-class):
+    badge-heap / badge-stack / badge-uaf / badge-oob /
+    badge-intoverflow / badge-typeconfusion / badge-fmtstring
+  Severity spans: severity-critical / severity-high / severity-medium
+
+  HONESTY RULE: every pasted log, address or primitive must come from a run you
+  actually did in the lab. Placeholder text stays until a real result replaces it.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVE-XXXX-XXXXX Reproduction // Rahul Sharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="nav-logo"><a href="../index.html" style="color:inherit;">rahul<span>@sec</span>:~$</a></div>
+    <div class="nav-links">
+      <a href="../index.html">home</a>
+      <a href="../research.html" class="active">research</a>
+      <a href="../writeups.html">writeups</a>
+      <a href="../blog.html">blog</a>
+      <button id="theme-toggle" class="theme-toggle" type="button">☀</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a href="../index.html">~</a>
+      <span class="sep">/</span>
+      <a href="../research.html">research</a>
+      <span class="sep">/</span>
+      CVE-XXXX-XXXXX
+    </div>
+
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;margin-top:16px;">
+      <div style="font-size:2.5rem;">&#129516;</div>
+      <div>
+        <h1 style="margin-bottom:6px;">PROJECT / SOFTWARE &mdash; CVE-XXXX-XXXXX</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-heap">Heap Overflow</span>
+          <span class="badge badge-pwned">&#10003; Reproduced</span>
+        </div>
+      </div>
+    </div>
+
+    <table style="width:auto;border-collapse:collapse;font-size:0.85rem;font-family:var(--font-mono);">
+      <tr>
+        <td style="padding:4px 16px 4px 0;color:var(--text-dim);">CVE</td>
+        <td style="padding:4px 0;color:var(--green);">CVE-XXXX-XXXXX</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 16px 4px 0;color:var(--text-dim);">Bug class</td>
+        <td style="padding:4px 0;color:var(--text);">Heap buffer overflow (CWE-122)</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 16px 4px 0;color:var(--text-dim);">Vulnerable</td>
+        <td style="padding:4px 0;color:var(--text);">software x.y.z, commit abc1234</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 16px 4px 0;color:var(--text-dim);">Fixed in</td>
+        <td style="padding:4px 0;color:var(--text);">x.y.z+1, commit def5678</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 16px 4px 0;color:var(--text-dim);">Date</td>
+        <td style="padding:4px 0;color:var(--text);">YYYY-MM-DD</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="writeup-body">
+
+    <h2>1 &middot; Summary</h2>
+    <p>Two or three sentences: the software, the attacker-reachable entry point, the bug
+       class, and the resulting primitive. State up front whether this is a
+       <strong>detection PoC</strong> (crash / sanitizer report) or a
+       <strong>full exploit</strong>.</p>
+
+    <h2>2 &middot; Affected Versions &amp; Lab Setup</h2>
+    <p>Exact versions and pinned commits for both the vulnerable and fixed builds, plus the
+       container they run in, so the result reproduces byte-for-byte. Note the base image,
+       build dependencies, and that the service runs as an unprivileged user.</p>
+    <pre>Base image : ubuntu:20.04
+Vulnerable : &lt;tag / commit&gt;   built with AddressSanitizer, hardening disabled
+Patched    : &lt;tag / commit&gt;   same flags, for the fix-confirmation run</pre>
+
+    <h2>3 &middot; Patch Analysis</h2>
+    <p>Summarise the security-relevant part of the fix in prose, with the noise stripped
+       out. State in one sentence the <em>invariant the patch restores</em> &mdash; for
+       example, that a length is re-checked against the destination buffer before the copy.
+       Link the fix commit in the references.</p>
+
+    <h2>4 &middot; Reaching the Vulnerable Code</h2>
+    <p>Trace from the entry point an attacker controls to the vulnerable function. List the
+       preconditions: required configuration, the shape of the input, and the size or state
+       that has to hold for the defect to be hit.</p>
+
+    <h2>5 &middot; Root Cause</h2>
+    <p>The exact defect, in plain language: which value is miscomputed or mis-validated,
+       and why that lets data land outside its intended bounds (or an object be used after
+       free, etc.). Reference the function and line of the vulnerable build.</p>
+
+    <h2>6 &middot; Proof of Concept</h2>
+    <p>The minimal input that trips the bug, and the evidence it produced. Paste the real
+       sanitizer / crash report from your own lab run &mdash; nothing invented.</p>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-title">sanitizer report</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="t-prompt">lab</span>:~$ <span class="t-cmd"># run the PoC against the ASan build</span></div>
+        <div class="t-out">&lt;paste the real sanitizer summary line here&gt;</div>
+      </div>
+    </div>
+
+    <h2>7 &middot; Exploit Primitive</h2>
+    <p>What the bug actually gives you: out-of-bounds read vs write, relative vs absolute,
+       how much you control (offset, length, contents), and what sits adjacent (heap
+       metadata, a neighbouring object). This is the part interviewers probe &mdash; be
+       precise about what is and isn&rsquo;t controllable.</p>
+
+    <h2>8 &middot; Mitigations</h2>
+    <p>Re-run with hardening toggled and record what changes. Keep it to what you observed.</p>
+    <table>
+      <thead><tr><th>Mitigation</th><th>Effect on this bug</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>ASLR</td><td><span class="severity-medium">Raises bar</span></td><td>...</td></tr>
+        <tr><td>Stack canary</td><td>...</td><td>...</td></tr>
+        <tr><td>FORTIFY_SOURCE</td><td>...</td><td>...</td></tr>
+        <tr><td>NX / DEP</td><td>...</td><td>...</td></tr>
+      </tbody>
+    </table>
+
+    <h2>9 &middot; Fix Confirmation</h2>
+    <p>Build the patched version with the same flags, run the identical PoC, and show it no
+       longer triggers. Paste that run&rsquo;s output.</p>
+
+    <h2>10 &middot; References</h2>
+    <ul style="margin-left:20px;color:var(--text);line-height:2;">
+      <li>Vendor / distribution advisory &mdash; &lt;link&gt;</li>
+      <li>Fix commit &mdash; &lt;link&gt;</li>
+      <li>CWE class &mdash; &lt;link&gt;</li>
+    </ul>
+
+    <div style="margin-top:48px;padding-top:24px;border-top:1px solid var(--border);">
+      <a href="../research.html" class="btn btn-ghost">&larr; Back to Research</a>
+    </div>
+
+  </div>
+</div>
+
+<br><br>
+<footer>
+  <div class="container">
+    &copy; 2026 <span>Rahul Sharma</span> &nbsp;&middot;&nbsp; Security Researcher &nbsp;&middot;&nbsp; vulnerability research &amp; HackTheBox writeups
+  </div>
+</footer>
+
+</body>
+</html>

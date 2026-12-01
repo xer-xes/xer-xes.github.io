@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research // Rahul Sharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="nav-logo"><a href="index.html" style="color:inherit;">rahul<span>@sec</span>:~$</a></div>
+    <div class="nav-links">
+      <a href="index.html">home</a>
+      <a href="research.html" class="active">research</a>
+      <a href="writeups.html">writeups</a>
+      <a href="blog.html">blog</a>
+      <button id="theme-toggle" class="theme-toggle" type="button">☀</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <div class="breadcrumb"><a href="index.html">~</a> <span class="sep">/</span> research</div>
+    <h1>Vulnerability Research</h1>
+    <p style="color:var(--text-dim);margin-top:8px;">Reproductions of memory-corruption CVEs in isolated containers &mdash; patch analysis, root cause, proof-of-concept, exploit primitive, and which mitigations stop it. Newest first.</p>
+  </div>
+
+  <!-- Filter bar (by bug class) -->
+  <div class="filter-bar">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="heap">Heap</button>
+    <button class="filter-btn" data-filter="stack">Stack</button>
+    <button class="filter-btn" data-filter="uaf">UAF</button>
+    <button class="filter-btn" data-filter="oob">OOB</button>
+    <button class="filter-btn" data-filter="intoverflow">Int Overflow</button>
+    <button class="filter-btn" data-filter="typeconfusion">Type Confusion</button>
+    <button class="filter-btn" data-filter="fmtstring">Format String</button>
+  </div>
+
+  <!-- Cards -->
+  <div class="cards-grid" id="research-grid">
+
+    <!--
+      Add one card per reproduction, following this shape. Keep data-class in sync
+      with the filter above and the badge on the writeup page.
+
+    <div class="machine-card" data-class="heap">
+      <div class="card-header">
+        <div class="card-os-icon">&#129516;</div>
+        <div class="card-badges">
+          <span class="badge badge-heap">Heap Overflow</span>
+          <span class="badge badge-pwned">&#10003; Reproduced</span>
+        </div>
+      </div>
+      <div class="card-title">PROJECT &mdash; CVE-XXXX-XXXXX</div>
+      <div class="card-desc">One-paragraph summary: entry point, root cause, primitive, and whether it is a detection PoC or a full exploit.</div>
+      <div class="card-tags">
+        <span class="tag">CVE-XXXX-XXXXX</span>
+        <span class="tag">heap overflow</span>
+        <span class="tag">ASan</span>
+        <span class="tag">patch diff</span>
+      </div>
+      <div class="card-footer">
+        <span class="card-date">YYYY-MM-DD</span>
+        <a href="research/cve-xxxx-xxxxx.html" class="card-link">Read analysis &rarr;</a>
+      </div>
+    </div>
+    -->
+
+  </div>
+
+  <div style="margin-top:48px;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;text-align:center;">
+    <p style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.9rem;margin-bottom:8px;">First reproductions landing soon.</p>
+    <p style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.82rem;">Each entry: pinned vulnerable &amp; patched builds, patch diff, root cause, PoC with sanitizer evidence, exploit primitive, and a mitigation matrix.</p>
+  </div>
+
+</div>
+
+<br><br>
+<footer>
+  <div class="container">
+    &copy; 2026 <span>Rahul Sharma</span> &nbsp;&middot;&nbsp; Security Researcher &nbsp;&middot;&nbsp; vulnerability research &amp; HackTheBox writeups
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const filter = btn.dataset.filter;
+      document.querySelectorAll('.machine-card').forEach(card => {
+        card.style.display = (filter === 'all' || card.dataset.class === filter) ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

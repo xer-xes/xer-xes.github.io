@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rahul Sharma // Security Engineer</title>
+  <title>Rahul Sharma // Security Researcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -17,6 +17,7 @@
     <div class="nav-logo">rahul<span>@sec</span>:~$</div>
     <div class="nav-links">
       <a href="index.html" class="active">home</a>
+      <a href="research.html">research</a>
       <a href="writeups.html">writeups</a>
       <a href="blog.html">blog</a>
       <button id="theme-toggle" class="theme-toggle" type="button">☀</button>
@@ -27,13 +28,13 @@
 <!-- Hero -->
 <section class="hero">
   <div class="container">
-    <div class="hero-tag">// Security Engineer · Defensive Security</div>
+    <div class="hero-tag">// Security Researcher · Memory Corruption &amp; Vulnerability Research</div>
     <h1>Rahul Sharma</h1>
-    <p class="hero-sub">Security Engineer specializing in <span class="accent">defensive security</span>.</p>
-    <p>I study real-world attack techniques through HackTheBox and CTFs to build stronger detections and defenses. This site collects my writeups and security notes.</p>
+    <p class="hero-sub">Security Researcher focused on <span class="accent">memory-corruption vulnerability research</span>.</p>
+    <p>I reproduce real-world memory-corruption CVEs &mdash; heap and stack overflows, use-after-free, integer overflows, type confusion, out-of-bounds access &mdash; in isolated containers: patch diff, root cause, proof-of-concept, exploit primitive, and the mitigations that stop them. I also sharpen hands-on skills on HackTheBox and CTFs. This site collects that research, my writeups, and security notes.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:40px;">
-      <a href="writeups.html" class="btn btn-primary">View Writeups &rarr;</a>
-      <a href="blog.html" class="btn btn-ghost">Read Notes</a>
+      <a href="research.html" class="btn btn-primary">View Research &rarr;</a>
+      <a href="writeups.html" class="btn btn-ghost">HTB Writeups</a>
     </div>
     <div class="hero-stats">
       <div class="stat-item">
@@ -64,11 +65,11 @@
       </div>
       <div class="terminal-body">
         <div><span class="t-prompt">rahul@sec</span>:~$ <span class="t-cmd">whoami</span></div>
-        <div class="t-out">Security Engineer | Defensive Security | CTF player</div>
+        <div class="t-out">Security Researcher | Memory Corruption | CTF player</div>
         <br>
         <div><span class="t-prompt">rahul@sec</span>:~$ <span class="t-cmd">cat skills.txt</span></div>
-        <div class="t-out">Defensive Security | Linux | Python | Burp Suite</div>
-        <div class="t-out">MLflow | Reverse Shells | CTF | Writeups</div>
+        <div class="t-out">Heap/Stack Overflow | UAF | OOB | Integer Overflow</div>
+        <div class="t-out">Patch Diffing | ASan | GDB/pwndbg | pwntools | Ghidra</div>
         <br>
         <div><span class="t-prompt">rahul@sec</span>:~$ <span class="t-cmd">ls htb/machines/</span></div>
         <div class="t-success">Bedside/  Paperwork/  MakeSense/  Enigma/  SmartHIRE/  Connected/  DevHub/  CCTV/  Reactor/</div>
@@ -79,8 +80,52 @@
   </div>
 </section>
 
-<!-- Recent Writeups -->
+<!-- Vulnerability Research -->
 <section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>Vulnerability Research</h2>
+      <p>Reproducing memory-corruption CVEs end to end &mdash; patch diff to primitive</p>
+    </div>
+    <div class="about-grid">
+      <div>
+        <p>My main focus: take an emerging memory-corruption CVE in open-source software, pin the vulnerable and patched builds in a container, and drive the whole chain &mdash; diff the fix to find the restored invariant, reach the vulnerable code, build a proof-of-concept with sanitizer evidence, characterise the exploit primitive, and map which mitigations stop it.</p>
+        <div class="skills-list">
+          <span class="skill-chip">Heap Overflow</span>
+          <span class="skill-chip">Stack Overflow</span>
+          <span class="skill-chip">Use-After-Free</span>
+          <span class="skill-chip">Out-of-Bounds</span>
+          <span class="skill-chip">Integer Overflow</span>
+          <span class="skill-chip">Type Confusion</span>
+          <span class="skill-chip">Patch Diffing</span>
+        </div>
+        <div style="margin-top:20px;">
+          <a href="research.html" class="btn btn-primary">View Research &rarr;</a>
+        </div>
+      </div>
+      <div>
+        <div class="terminal" style="margin:0;">
+          <div class="terminal-bar">
+            <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+            <span class="terminal-title">reproduction workflow</span>
+          </div>
+          <div class="terminal-body">
+            <div class="t-out">1. pin vulnerable + patched builds</div>
+            <div class="t-out">2. diff the fix &rarr; restored invariant</div>
+            <div class="t-out">3. reach the vulnerable code</div>
+            <div class="t-out">4. build PoC under AddressSanitizer</div>
+            <div class="t-out">5. characterise the primitive</div>
+            <div class="t-out">6. mitigation matrix</div>
+            <div class="t-success">7. confirm the patch closes it</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Writeups -->
+<section class="section" style="border-top:1px solid var(--border);">
   <div class="container">
     <div class="section-header">
       <h2>Recent Writeups</h2>
@@ -225,18 +270,18 @@
     </div>
     <div class="about-grid">
       <div>
-        <p>I'm Rahul, a security engineer working mainly in defensive security. I sharpen my skills on HackTheBox and CTFs — learning attacker techniques so I can detect and defend against them — and document every machine I pwn to reinforce what I learn.</p>
-        <p style="margin-top:12px;">Currently focused on defensive security, web application security, and understanding how real-world vulnerabilities work end to end so they can be mitigated.</p>
+        <p>I'm Rahul, a security researcher focused on memory-corruption vulnerabilities. I reproduce emerging CVEs end to end &mdash; from patch diff to a working proof-of-concept &mdash; to understand exactly how each bug class works and what stops it. I also sharpen hands-on skills on HackTheBox and CTFs and document every machine I pwn.</p>
+        <p style="margin-top:12px;">Currently focused on low-level vulnerability research: heap and stack overflows, use-after-free, integer overflows, type confusion and out-of-bounds access, patch analysis, and exploit mitigations.</p>
         <div class="skills-list">
-          <span class="skill-chip">Burp Suite</span>
+          <span class="skill-chip">C / C++</span>
           <span class="skill-chip">Python</span>
-          <span class="skill-chip">Linux</span>
-          <span class="skill-chip">Web Pentesting</span>
-          <span class="skill-chip">Flask</span>
-          <span class="skill-chip">MLflow</span>
-          <span class="skill-chip">Reverse Shells</span>
-          <span class="skill-chip">Pickle / Deserialization</span>
-          <span class="skill-chip">Privilege Escalation</span>
+          <span class="skill-chip">Linux Internals</span>
+          <span class="skill-chip">GDB / pwndbg</span>
+          <span class="skill-chip">pwntools</span>
+          <span class="skill-chip">AddressSanitizer</span>
+          <span class="skill-chip">Ghidra</span>
+          <span class="skill-chip">Patch Diffing</span>
+          <span class="skill-chip">Exploit Mitigations</span>
         </div>
       </div>
       <div>
@@ -259,7 +304,7 @@
 
 <footer>
   <div class="container">
-    © 2026 <span>Rahul Sharma</span> &nbsp;·&nbsp; Security Engineer &nbsp;·&nbsp; HackTheBox writeups &amp; defensive security notes
+    © 2026 <span>Rahul Sharma</span> &nbsp;·&nbsp; Security Researcher &nbsp;·&nbsp; vulnerability research &amp; HackTheBox writeups
   </div>
 </footer>
 
